@@ -33,11 +33,12 @@
 #include <signal.h>
 #include "u256.h"
 
-/* Set by SIGTERM/SIGINT so the main loop can leave cleanly and still print its
- * tally.  Without this, stopping the campaign threw away every candidate the
+/* Set by SIGTERM/SIGINT/SIGHUP so the main loop can leave cleanly and still print
+ * its tally.  Without this, stopping the campaign threw away every candidate the
  * current band had drawn -- 45 minutes of work vanished the first time it
- * happened.  The handler only sets a flag; the printing stays in main(), where
- * it is safe. */
+ * happened.  SIGHUP matters too: a dropped SSH connection hangs up the whole
+ * process group, and the default action is to die silently.  The handler only
+ * sets a flag; the printing stays in main(), where it is safe. */
 static volatile sig_atomic_t stop_flag = 0;
 static void on_stop(int sig) { (void)sig; stop_flag = 1; }
 
@@ -258,6 +259,10 @@ int main(int argc, char **argv) {
     struct timespec t0, tn; clock_gettime(CLOCK_MONOTONIC, &t0);
     signal(SIGTERM, on_stop);
     signal(SIGINT, on_stop);
+    /* Only catch SIGHUP if it is not already being ignored: `nohup` sets it to
+     * SIG_IGN precisely so a hangup cannot stop the job, and a child inherits
+     * that.  Overriding it unconditionally would quietly break nohup. */
+    if (signal(SIGHUP, SIG_IGN) != SIG_IGN) signal(SIGHUP, on_stop);
 
     for (;;) {
         if (stop_flag) break;          /* stopped on purpose: fall through and report */
