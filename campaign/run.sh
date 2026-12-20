@@ -1,12 +1,15 @@
 #!/bin/bash
 # Random-sampling campaign for x^3 + y^3 + z^3 = 114.
 #
-#   ./campaign/run.sh [時間] [波段] [worker數]
+#   ./campaign/run.sh [時間] [波段] [worker數] [Pmax]
 #
 #     時間      30m  6h  3d  90s  3600  inf          (預設 8h)
 #     波段      all = 依實測比例分配五段
 #               或單一高度，例如 2e16                 (預設 all)
 #     worker數  同時跑幾個行程                        (預設 auto)
+#     Pmax      質數池上限，決定能組出多少個相異 d     (預設 100000)
+#               跑超過兩三天請調成 1000000，否則會開始
+#               重複抽到同一個 d，等於做白工
 #
 #   例:
 #     ./campaign/run.sh 3h              出門三小時
@@ -23,7 +26,7 @@ cd "$(dirname "$0")/.."
 DUR=${1:-8h}
 BAND=${2:-all}
 W=${3:-auto}
-PMAX=100000
+PMAX=${4:-100000}
 LOG=campaign/log.txt
 SUM=campaign/summary.txt
 SCHED=campaign/schedule.txt
@@ -46,6 +49,8 @@ if [ "$W" = auto ]; then
   W=$(( tot > 3 ? tot - 2 : 1 ))     # leave a couple of cores for the user
 fi
 case "$W" in ''|*[!0-9]*) echo "worker 數要是數字: $W" >&2; exit 1;; esac
+case "$PMAX" in ''|*[!0-9]*) echo "Pmax 要是數字: $PMAX" >&2; exit 1;; esac
+[ "$PMAX" -lt 1000 ] && { echo "Pmax 太小（至少 1000）" >&2; exit 1; }
 [ "$W" -lt 1 ] && { echo "worker 數至少 1" >&2; exit 1; }
 
 # ---- 安全檢查 ----
@@ -75,7 +80,7 @@ fi
 echo $$ > campaign/run.pid
 trap 'rm -f campaign/run.pid' EXIT
 
-echo "campaign started $(date)  [時間=$DUR 波段=$BAND workers=$W]" | tee -a $LOG
+echo "campaign started $(date)  [時間=$DUR 波段=$BAND workers=$W Pmax=$PMAX]" | tee -a $LOG
 [ "$ONCE" -eq 0 ] && echo "  (無限模式：跑到你用 STOP.sh 叫停為止)" | tee -a $LOG
 
 while :; do
