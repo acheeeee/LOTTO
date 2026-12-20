@@ -1,0 +1,3 @@
+k=114  d in [1,2000000)  d=1 mod 3  z=2 mod 3  B=2e+15  proc 1/5
+  d~65537  t=56.4s  cand=248705234
+done: d in [1,2000000)  176.1s  candidates=797522640  solutions=0

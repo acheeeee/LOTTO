@@ -1,0 +1,22 @@
+# Compiled per machine -- a Mac binary is useless on a Linux server and vice versa.
+# Run ./build.sh after cloning.
+rsearch
+cubes
+brute
+bigtest
+dens
+dens9
+u256chk
+*.o
+*.dSYM/
+
+# Runtime state: differs on every machine, and would conflict on every pull.
+campaign/log.txt
+campaign/err.txt
+campaign/summary.txt
+campaign/schedule.txt
+
+# NOT ignored, on purpose: campaign/SOLUTION_FOUND.txt
+# If 114 ever turns up, that file is the whole point -- it should be committed.
+
+.DS_Store
