@@ -27,3 +27,4 @@ conda-env/
 lotto/
 env/
 .condarc
+campaign/bench.tmp
