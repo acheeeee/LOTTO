@@ -20,3 +20,7 @@ campaign/schedule.txt
 # If 114 ever turns up, that file is the whole point -- it should be committed.
 
 .DS_Store
+
+# Driver pid file, and a conda env created with `-p ./conda-env`
+campaign/run.pid
+conda-env/

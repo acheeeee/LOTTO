@@ -115,25 +115,86 @@ worker 要開幾個  —  實測數據（Apple M5，4 效能核 + 6 節能核）
 
 
 ================================================================
-搬到實驗室伺服器
+搬到實驗室伺服器（共用機器，要小心別動到別人）
 ================================================================
 
+--- 步驟 ---
+
+    # 1. clone 到「你自己的」目錄底下
+    cd ~/你的目錄
     git clone https://github.com/acheeeee/LOTTO.git
     cd LOTTO
+
+    # 2. 建 conda 環境（見下面說明，非必要但建議）
+    conda create -y -p ./conda-env python=3.12
+    conda activate ./conda-env
+
+    # 3. 編譯
     ./build.sh
-    nohup ./campaign/run.sh inf 2e16 46 > /dev/null 2>&1 &
+
+    # 4. 開跑（46 換成 nproc - 2）
+    tmux new -s lotto
+    ./campaign/run.sh inf 2e16 46
+    #   Ctrl-B 放開再按 D 離開；下次 tmux attach -t lotto 回來
+
+    # 5. 看進度
     ./campaign/status.sh
 
-  ※ 46 要換成「伺服器核心數 − 2」，用 nproc 查。
-  ※ 全部是 bash + 一個 C 編譯器，沒有任何相依套件，Linux 直接可用。
-  ※ GPU 幫不上忙：這是 128/256 位元整數運算，沒有 CUDA 版本，
-    2080 在這裡不會被用到，看的是伺服器的 CPU 核心數。
-  ※ 伺服器如果會踢掉斷線後的行程，用 tmux 或 screen 包起來：
-        tmux new -s lotto
-        ./campaign/run.sh inf 2e16 46
-        （Ctrl-B 放開再按 D 離開，下次 tmux attach -t lotto 回去看）
 
-  更新程式：在伺服器上 git pull，然後重新 ./build.sh。
+--- 關於 conda ---
+
+  老實說：這支程式「不需要」conda，因為它一個外部套件都沒用到。
+  C 的部分只要編譯器；status.py 只用到 re / os / sys / math / time /
+  subprocess，全部是 Python 標準函式庫，需要 pip 或 conda 安裝的套件是 0 個。
+
+  但在共用伺服器上還是建議開一個，理由是：
+    * 保證有一個能用的 python3（有些伺服器只有 python2，或根本沒有）
+    * 不去碰系統或別人的 Python 環境
+
+  兩種開法：
+
+    conda create -y -p ./conda-env python=3.12     <-- 建在專案資料夾裡面
+    conda create -y -n lotto python=3.12           <-- 建在你家目錄的 envs/
+
+  要「全部留在這個資料夾內」就用上面那個 -p ./conda-env。
+  （但要誠實說：conda 的套件快取仍然在 ~/.conda 或 ~/miniconda3/pkgs，
+    那是你的家目錄、屬於你的範圍，但不在專案資料夾裡。這個改不掉，
+    除非另外設定 pkgs_dirs。）
+
+  完全不想用 conda 也可以，系統有 python3 就能跑。
+  真的沒有 python3 時，只有 status.sh 不能用，運算本身完全不受影響。
+
+
+--- 這套程式不會跑到你的目錄外面（已實測）---
+
+  檔案：所有輸出都是相對於專案資料夾的相對路徑。
+  實測方法：跑起來之後用 lsof 檢查每個行程開啟的檔案描述元，
+  結果每個 worker 就只有三個：
+
+      fd 0  讀   campaign/schedule.txt
+      fd 1  寫   campaign/log.txt
+      fd 2  寫   campaign/err.txt
+
+  沒有第四個，沒有 /tmp，沒有家目錄，沒有任何絕對路徑。
+
+  行程：停止與暫停只會動到「你自己的、而且是從這個資料夾啟動的」行程。
+  做法是雙重限定：
+      * ps -u $(id -u)          只看自己的行程，不碰別人的
+      * 比對執行檔的絕對路徑     所以你在別的資料夾放第二份，兩邊互不干擾
+  刻意不使用 pkill -f ——  那是命令列模式比對，在共用帳號的機器上
+  有可能打到同事的工作。
+
+  唯一會產生的額外檔案是 campaign/run.pid（記錄主程式的行程編號），
+  結束時會自動刪掉，也在資料夾內。
+
+
+--- 其他注意事項 ---
+
+  * GPU 幫不上忙：這是 128/256 位元整數運算，沒有 CUDA 版本，
+    2080 在這裡不會被用到，看的是伺服器的 CPU 核心數。
+  * worker 數要自己指定，不要用預設值去佔滿共用機器。
+    先用 nproc 看有幾核，再決定要拿幾個。
+  * 更新程式：git pull 之後重新 ./build.sh。
 
 
 ================================================================

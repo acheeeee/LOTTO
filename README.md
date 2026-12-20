@@ -14,6 +14,16 @@ cd LOTTO
 在伺服器上可自行指定：`./campaign/run.sh inf 2e16 46`。
 完整指令說明見 [`指令.txt`](指令.txt)。
 
+### 共用伺服器
+
+外部套件 **0 個**（C 只要編譯器，`status.py` 只用 Python 標準函式庫），
+conda 非必要；要隔離就 `conda create -p ./conda-env python=3.12`。
+
+所有輸出都在專案資料夾內 —— 已用 `lsof` 實測，每個 worker 只開三個檔案描述元
+（`campaign/` 底下的 schedule / log / err），沒有 `/tmp`、沒有家目錄。
+停止與暫停以 `ps -u $(id -u)` 加上執行檔絕對路徑雙重限定，只會動到
+「自己的、且從這個 checkout 啟動的」行程；刻意不用 `pkill -f`。
+
 ## 前提（先講清楚）
 
 114 是「三立方和」問題目前**最小的未解情形**。Booker 與 Sutherland 在 2019 年用

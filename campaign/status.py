@@ -37,7 +37,16 @@ def dur(s):
 
 
 def workers():
-    out = subprocess.run(['ps', '-A', '-o', 'pid=,stat=,etime=,time=,args='],
+    """Our own workers, from this directory only.
+
+    Shared-server safety, same rule as campaign/pids.sh: restricted to this uid, and
+    matched against the absolute path of the binary this checkout launches, so
+    another user's job -- or a second copy of the repo elsewhere -- is never counted
+    as ours and never reported as this run's progress.
+    """
+    binpath = os.path.join(root, 'rsearch')
+    out = subprocess.run(['ps', '-u', str(os.getuid()),
+                          '-o', 'pid=,stat=,etime=,time=,args='],
                          capture_output=True, text=True).stdout
     ws = []
     for line in out.splitlines():
@@ -45,13 +54,15 @@ def workers():
         if len(f) < 5:
             continue
         pid, stat, etime, cput, args = f
-        a = args.split()
-        # argv[0] must be the binary itself -- the parent zsh's command line
-        # contains the whole heredoc, including the text "rsearch 114".
-        if not a or not a[0].endswith('rsearch') or len(a) < 7 or a[1] != '114':
+        if not args.startswith(binpath + ' 114 '):
+            continue
+        # Split only what follows the binary path, so a path containing spaces
+        # cannot shift the argument positions: k B Dlo Dhi Pmax seconds seed
+        a = args[len(binpath) + 1:].split()
+        if len(a) < 6:
             continue
         ws.append(dict(pid=int(pid), stat=stat, el=dur(etime), cpu=dur(cput),
-                       B=float(a[2]), budget=float(a[6])))
+                       B=float(a[1]), budget=float(a[5])))
     return ws
 
 

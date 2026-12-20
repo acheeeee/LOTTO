@@ -50,6 +50,7 @@ case "$W" in ''|*[!0-9]*) echo "worker 數要是數字: $W" >&2; exit 1;; esac
 
 # ---- 安全檢查 ----
 [ -x ./rsearch ] || { echo "找不到 ./rsearch —— 先跑 ./build.sh 編譯" >&2; exit 1; }
+BIN="$PWD/rsearch"          # absolute: lets pids.sh match THIS checkout only
 if [ -n "$(bash campaign/pids.sh)" ]; then
   echo "已經有 worker 在跑了。先 ./campaign/status.sh 看狀況，或 ./campaign/STOP.sh 停掉。" >&2
   exit 1
@@ -71,6 +72,9 @@ else
   echo "$BAND $CYCLE" >> $SCHED
 fi
 
+echo $$ > campaign/run.pid
+trap 'rm -f campaign/run.pid' EXIT
+
 echo "campaign started $(date)  [時間=$DUR 波段=$BAND workers=$W]" | tee -a $LOG
 [ "$ONCE" -eq 0 ] && echo "  (無限模式：跑到你用 STOP.sh 叫停為止)" | tee -a $LOG
 
@@ -82,7 +86,7 @@ while :; do
     echo "=== band B=$B  d in [$DLO,$DHI]  ${T}s x ${W} workers  $(date) ===" | tee -a $LOG
     for i in $(seq 1 "$W"); do
       S=$(( (RANDOM << 15) + RANDOM + $(date +%s) + i * 7919 ))
-      ./rsearch 114 "$B" "$DLO" "$DHI" $PMAX "$T" $S >> $LOG 2>> campaign/err.txt &
+      "$BIN" 114 "$B" "$DLO" "$DHI" $PMAX "$T" $S >> $LOG 2>> campaign/err.txt &
     done
     wait
     if grep -q SOLUTION $LOG; then
