@@ -17,7 +17,13 @@ cd LOTTO
 ### 共用伺服器
 
 外部套件 **0 個**（C 只要編譯器，`status.py` 只用 Python 標準函式庫），
-conda 非必要；要隔離就 `conda create -p ./conda-env python=3.12`。
+conda 非必要；要隔離就：
+
+```bash
+conda config --set env_prompt '({name})'      # 否則提示字元會顯示整條絕對路徑
+conda create -y -p ./lotto python=3.12        # 資料夾名即顯示名 -> (lotto)
+conda activate ./lotto
+```
 
 所有輸出都在專案資料夾內 —— 已用 `lsof` 實測，每個 worker 只開三個檔案描述元
 （`campaign/` 底下的 schedule / log / err），沒有 `/tmp`、沒有家目錄。

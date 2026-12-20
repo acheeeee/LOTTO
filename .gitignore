@@ -21,6 +21,9 @@ campaign/schedule.txt
 
 .DS_Store
 
-# Driver pid file, and a conda env created with `-p ./conda-env`
+# Driver pid file, and a conda env created inside the project folder
 campaign/run.pid
 conda-env/
+lotto/
+env/
+.condarc

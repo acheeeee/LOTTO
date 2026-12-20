@@ -126,8 +126,9 @@ worker 要開幾個  —  實測數據（Apple M5，4 效能核 + 6 節能核）
     cd LOTTO
 
     # 2. 建 conda 環境（見下面說明，非必要但建議）
-    conda create -y -p ./conda-env python=3.12
-    conda activate ./conda-env
+    conda config --set env_prompt '({name})'     # 提示字元只顯示環境名
+    conda create -y -p ./lotto python=3.12       # 資料夾取名 lotto -> 顯示 (lotto)
+    conda activate ./lotto
 
     # 3. 編譯
     ./build.sh
@@ -153,10 +154,24 @@ worker 要開幾個  —  實測數據（Apple M5，4 效能核 + 6 節能核）
 
   兩種開法：
 
-    conda create -y -p ./conda-env python=3.12     <-- 建在專案資料夾裡面
-    conda create -y -n lotto python=3.12           <-- 建在你家目錄的 envs/
+    conda create -y -p ./lotto python=3.12     <-- 建在專案資料夾裡面
+    conda create -y -n lotto python=3.12       <-- 建在你家目錄的 envs/
 
-  要「全部留在這個資料夾內」就用上面那個 -p ./conda-env。
+  要「全部留在這個資料夾內」就用上面那個 -p ./lotto。
+
+  提示字元太長的問題：用 -p 時 conda 預設會把「整條絕對路徑」當名字顯示，
+  像 (/mnt/disk2/M11515125/LOTTO/conda-env)。解法是設定：
+
+      conda config --set env_prompt '({name})'
+
+  這樣就只顯示資料夾名 —— 所以環境資料夾要取名 lotto，顯示才會是 (lotto)。
+  實測確認有效。注意三件事：
+    * 這行會寫進 ~/.condarc（你的家目錄），不在專案資料夾內。
+      這是唯一的例外，conda 只認這個位置 —— 放在專案裡或用 CONDARC
+      變數都「無效」，我實際測過。
+    * 它是你個人的設定，會影響你自己所有的環境顯示方式（具名環境不受影響，
+      其他 -p 環境會從完整路徑變成只顯示資料夾名，通常比較好讀）。
+    * 不想動 ~/.condarc 就乾脆不要用 conda —— 反正套件需求是 0 個。
   （但要誠實說：conda 的套件快取仍然在 ~/.conda 或 ~/miniconda3/pkgs，
     那是你的家目錄、屬於你的範圍，但不在專案資料夾裡。這個改不掉，
     除非另外設定 pkgs_dirs。）
