@@ -128,7 +128,15 @@ def exact_for(B):
 
 
 ws = workers()
-started = log_lines[0].replace('campaign started ', '') if log_lines else '?'
+# The LAST start, not the first: the log is never truncated, so log_lines[0] is the
+# oldest run ever and would be reported as "this one" forever after.
+started, params = '?', ''
+for L in reversed(log_lines):
+    if L.startswith('campaign started '):
+        rest = L[len('campaign started '):]
+        started, _, params = rest.partition('  [')     # date  [時間=… 波段=… workers=…]
+        params = params.rstrip(']')
+        break
 finished = any('campaign finished' in L for L in log_lines)
 paused = bool(ws) and all(w['stat'].startswith('T') for w in ws)
 solved = os.path.exists('campaign/SOLUTION_FOUND.txt') or \
@@ -163,6 +171,8 @@ elif finished:
 else:
     print("  狀態       沒有 worker 在跑 (被停掉或已結束)")
 print(f"  開始於     {started}")
+if params:
+    print(f"  本輪設定   {params}")
 
 # ---- the band in progress ----
 cur_est = 0.0
@@ -210,7 +220,9 @@ if cur_B:
 print()
 print("  累計")
 print(f"    候選     約 {tot:.3g} 個")
-print(f"    期望解   {exp:.4f} 組   ->  中獎機率約 {100 * (1 - math.exp(-exp)):.2f}%")
+ep = 100 * (1 - math.exp(-exp))
+print(f"    期望解   {exp:.4f} 組" if exp >= 1e-4 else f"    期望解   {exp:.2e} 組", end="")
+print(f"   ->  中獎機率約 {ep:.2f}%" if ep >= 0.01 else f"   ->  中獎機率約 {ep:.2e}%")
 print("    結果     還沒找到")
 
 # ---- time left ----
